@@ -26,7 +26,7 @@ video ─► decode ─► YOLOv8 (OpenVINO) ─► tall-box filter ─► PPE�
 | `configs/default.yaml` | Every runtime setting, including the danger-zone polygon for the site camera |
 | `scripts/class_balance.py` | Class balance per split (`results/class_balance.md`, `figures/class_balance.png`) |
 | `scripts/prepare_data.py` | Resamples rare classes; can also merge a folder of extra labelled frames |
-| `scripts/train_weighted.py` | Retrains YOLOv8s with class-weighted loss (imbalance fix), all other settings copied from the 50-epoch run |
+| `scripts/train_weighted.py` | Retrains YOLOv8s with class-weighted loss (imbalance experiment), all other settings copied from the 50-epoch run |
 | `scripts/blur_figures.py` | Blurs heads and faces in every photo figure (PPE, COCO-person and pose detectors plus a face detector) |
 | `scripts/eval_association.py` | Compares box-overlap and pose-keypoint association on the labelled test boxes |
 | `scripts/train.py`, `scripts/train_rtdetr.py` | Fine-tune YOLOv8s, and RT-DETR-L with the YOLO run's settings copied over (detector comparison) |
@@ -136,7 +136,16 @@ All results come from our own runs on an Intel Core i7-1185G7 laptop (4 cores / 
 
 - **Rare classes:** `vest` (2.7 %) and `no_helmet` (6.6 %); the largest-to-smallest ratio is 12:1. The scene has only one or two hi-vis wearers, so `vest` is rare by nature.
 - **Effect measured:** the rarest class is not the weak one. Vest recall is 0.955 on the full test set and 1.0 on the leak-free subset. The weak class is no_helmet, because bare heads look like caps, hoods and hair (see the error analysis).
-- **Mitigation:** Ultralytics mosaic, HSV and flip augmentation, plus `scripts/prepare_data.py`, which repeats training images that contain a rare class (each rare class to at least 2× its count, capped at 5×). The deployed model was trained without the resampling step; a resampled retrain is listed under limitations.
+- **Mitigation, tried and measured.** Repeating frames that hold a rare class (`scripts/prepare_data.py`) cannot change the balance here: every frame comes from one video, so vest is in 73 of 75 training frames and no_helmet in 74, and duplicating them doubles every class equally. Instead `scripts/train_weighted.py` retrained YOLOv8s with class-weighted loss (inverse frequency, square-root damped: `cls_pw 0.5`; vest ×1.96, no_helmet ×1.26, common classes ×0.6), everything else identical (`results/class_weighting_test*.md`):
+
+| Model (FP32 640) | Test set | mAP50 | R person | R no_helmet | R vest |
+|---|---|---|---|---|---|
+| No weighting (deployed) | full | **0.912** | 0.971 | 0.865 | 0.955 |
+| Class-weighted | full | 0.892 | **0.984** | **0.878** | 0.955 |
+| No weighting (deployed) | leak-free | **0.867** | 0.954 | 0.846 | 1.000 |
+| Class-weighted | leak-free | 0.846 | **0.982** | 0.846 | 1.000 |
+
+  Weighting raises person recall and, on the full set, no_helmet recall by 1.3 points, but costs 2 points of mAP50 and gives no no_helmet gain on the leak-free subset. **The unweighted model stays deployed**: the rare class we weighted most (vest) was never the weak one, and the weak class (no_helmet) fails on look-alikes, which weighting does not fix. Augmentation (mosaic, HSV, flip) is used in every run.
 - **Images:** Roboflow exported the frames stretched to 512×512, so workers look narrower in training than in the 16:9 video. Re-exporting with letterbox ("fit") instead of stretch removes this mismatch.
 
 ### 2. Detector comparison (one-stage CNN vs transformer)
@@ -287,4 +296,3 @@ The subset has only 54 no_helmet labels, so one box moves recall by about 2 poin
 - Trained on 75 frames of one site; it generalises poorly to other sites (see the demo).
 - The test set overlaps training; only 22 leak-free images exist, so accuracy claims are uncertain.
 - The public datasets named in the brief (Hard Hat Workers, SH17) were not merged into training; `scripts/prepare_data.py --local` supports it.
-- Class resampling is implemented but the deployed model was not retrained with it.
