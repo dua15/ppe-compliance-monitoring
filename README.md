@@ -121,16 +121,30 @@ All results come from our own runs on an Intel Core i7-1185G7 laptop (4 cores / 
 
 RT-DETR-L (`scripts/train_rtdetr.py`) is trained with every setting copied from the YOLOv8s run (data, 50 epochs, 640 px, batch 4, seed 0, augmentation). Two changes were needed, both documented in the script: PyTorch's deterministic mode is off (with it on, this PyTorch build returns NaN losses for the transformer on CPU), and the optimiser is AdamW at lr 1e-4, as the RT-DETR authors recommend.
 
-**Status: training on Colab.** On this laptop's CPU the run was unstable: losses turned to NaN even with the fixes above (the weights broke at epoch 10), and each epoch took about 4 minutes. It is retrained on a free Colab T4 GPU instead:
+**Where it was trained.** On this laptop's CPU the run was unstable (the weights broke at epoch 10) and slow (4–5 min per epoch). The 50-epoch run was therefore done on a free Google Colab **Tesla T4** GPU (`colab/rtdetr_colab.ipynb`, packed by `scripts/make_colab_bundle.py`; PyTorch 2.14.1, Ultralytics 8.4.242). It ran all 50 epochs with **0 skipped steps**. Weights: `runs/rtdetr_l_ppe_50ep/weights/best.pt`.
 
-1. `python scripts/make_colab_bundle.py` writes `colab/colab_bundle.zip` (labelled frames, scripts, YOLOv8s weights; no video).
-2. Open `colab/rtdetr_colab.ipynb` in Colab, run every cell, and save the downloaded `rtdetr_results.zip` in `colab/`.
-3. Unzip it into the project and evaluate both detectors with the same code and rules:
-   `python scripts/eval_models.py --data datasets/data.yaml --skip-tall-gt --out results/detector_comparison --models weights/yolov8s_ppe_50ep.pt runs/rtdetr_l_ppe_50ep/weights/best.pt`
+**Accuracy**: both models scored by our own evaluation code with the same rules (conf 0.10, D1 protocol), `results/detector_comparison_test*.md`:
 
-The notebook also times both detectors on the same GPU (`gpu_comparison.json`).
+| Model | Params | Size MB | mAP50 | mAP50-95 | R person | R helmet | R no_helmet | R vest | R no_vest |
+|---|---|---|---|---|---|---|---|---|---|
+| **YOLOv8s** (one-stage CNN) | 11.1 M | 21.5 | **0.912** | **0.646** | 0.971 | **0.939** | **0.865** | **0.955** | 0.941 |
+| RT-DETR-L (transformer) | 32.8 M | 63.2 | 0.454 | 0.357 | **0.991** | 0.877 | 0.588 | 0.895 | 0.941 |
+| *leak-free subset:* YOLOv8s | | | 0.867 | 0.561 | 0.954 | 0.851 | 0.846 | 1.000 | 0.904 |
+| *leak-free subset:* RT-DETR-L | | | 0.424 | 0.316 | 0.991 | 0.818 | 0.538 | 1.000 | 0.922 |
 
-**CPU run up to epoch 9 (before it broke), for reference:** RT-DETR reached validation mAP@0.5 0.171, where YOLOv8s was at 0.878 after the same 9 epochs.
+**Speed** (PyTorch, batch 1, 640 px; `results/gpu_comparison.json` and the tables above):
+
+| Model | Tesla T4 GPU | Laptop CPU (i7-1185G7) |
+|---|---|---|
+| YOLOv8s | **12.1 ms (83 fps)** | **199 ms** |
+| RT-DETR-L | 40.9 ms (24 fps) | 1225 ms |
+
+**Choice: YOLOv8s.**
+- **Accuracy:** RT-DETR finds people slightly better (recall 0.99), but it is far weaker on the classes that matter for alerts. no_helmet recall is 0.59 against 0.87, and mAP50 is half (0.45 against 0.91). Its precision–recall ranking on the rare classes is poor: at the end of training its validation recall for no_helmet and vest at the default threshold was 0. Transformers need far more than 75 training images to learn small, rare classes.
+- **Speed and memory:** RT-DETR is 3.4× slower on the GPU and 6× slower on the CPU, with 3× the parameters. On the laptop CPU it could not reach the 10 fps target even before optimisation.
+- **Stability:** it could not be trained reliably on the deployment hardware at all.
+
+`figures/detector_comparison.png` shows the trade-off.
 
 ### 3. Optimisation of the 50-epoch model
 
@@ -231,6 +245,7 @@ The subset has only 54 no_helmet labels, so one box moves recall by about 2 poin
 | File | What it shows |
 |---|---|
 | `figures/class_balance.png` | Labelled boxes per class and split |
+| `figures/detector_comparison.png` | YOLOv8s vs RT-DETR-L: accuracy per class and speed on GPU and CPU |
 | `figures/training_curves.png` | Validation mAP and box loss over 50 epochs |
 | `figures/per_class_recall.png` | Recall per class, full vs leak-free test, with the spec minimums |
 | `figures/test/`, `figures/test_clean/` | Confusion matrices, PR / P / R / F1 curves and example predictions of the deployed model |

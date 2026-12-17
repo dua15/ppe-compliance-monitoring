@@ -197,6 +197,42 @@ b.text(4, b.get_ylim()[1] * 0.02, "4 GB limit is far above (4096 MB)", fontsize=
 fig.savefig(OUT / "scaling.png")
 plt.close(fig)
 
+# detector comparison: YOLOv8s vs RT-DETR-L, same data and settings ------------------------
+if (RES / "detector_comparison_test.json").exists() and (RES / "gpu_comparison.json").exists():
+    dc = load("detector_comparison_test")["rows"]
+    gpu = load("gpu_comparison")
+    names_ = ["YOLOv8s (CNN)", "RT-DETR-L (transformer)"]
+    cls_ = ["person", "helmet", "no_helmet", "vest", "no_vest"]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4), gridspec_kw={"width_ratios": [2.2, 1], "wspace": 0.25})
+    x = np.arange(len(cls_) + 1)
+    for k, r in enumerate(dc):
+        vals = [r["metrics"]["all"]["AP50"]] + [r["metrics"][c]["R"] for c in cls_]
+        a1.bar(x + (k - 0.5) * 0.38, vals, 0.36, color=S[k], label=names_[k], edgecolor="white", linewidth=1.5)
+        for xi, v in zip(x, vals):
+            a1.text(xi + (k - 0.5) * 0.38, v + 0.015, f"{v:.2f}", ha="center", fontsize=7.5, color=TEXT)
+    a1.set_xticks(x, ["mAP@0.5"] + [f"R {c}" for c in cls_])
+    a1.set(ylim=(0, 1.12), ylabel="score (full test set)")
+    a1.set_title("Accuracy: same data, 50 epochs, 640 px, seed 0", loc="left", fontsize=11, fontweight="bold", color=TEXT)
+    a1.grid(axis="y", color=GRID)
+    a1.set_axisbelow(True)
+    a1.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
+    sp = [gpu["yolov8s_50ep"]["ms_per_image"], gpu["rtdetr_l_50ep"]["ms_per_image"]]
+    cpu = [r["det_ms"] for r in dc]
+    y = np.arange(2)
+    a2.barh(y + 0.2, sp, 0.36, color=S[0:2], edgecolor="white")
+    a2.barh(y - 0.2, cpu, 0.36, color=S[0:2], alpha=0.45, edgecolor="white")
+    for yi, g, c in zip(y, sp, cpu):
+        a2.text(g + 15, yi + 0.2, f"{g:.0f} ms GPU ({1000 / g:.0f} fps)", va="center", fontsize=8, color=TEXT)
+        a2.text(c + 15, yi - 0.2, f"{c:.0f} ms CPU", va="center", fontsize=8, color=TEXT)
+    a2.set_yticks(y, ["YOLOv8s", "RT-DETR-L"])
+    a2.invert_yaxis()
+    a2.set(xlim=(0, max(cpu) * 1.6), xlabel="ms per image (PyTorch, batch 1)")
+    a2.set_title("Speed per image", loc="left", fontsize=11, fontweight="bold", color=TEXT)
+    a2.grid(axis="x", color=GRID)
+    a2.grid(axis="y", visible=False)
+    fig.savefig(OUT / "detector_comparison.png")
+    plt.close(fig)
+
 print("figures written to", OUT)
 for p in sorted(OUT.glob("*.png")):
     print(" ", p.name)
