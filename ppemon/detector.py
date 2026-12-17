@@ -139,8 +139,9 @@ class OpenVinoDetector:
 
 class UltralyticsDetector:
     def __init__(self, weights, imgsz=640, conf=0.25, iou=0.5, aliases=None, device="cpu", **_):
-        from ultralytics import YOLO
-        self.model = YOLO(str(weights))
+        from ultralytics import RTDETR, YOLO
+        # RT-DETR checkpoints need their own wrapper (transformer head, no NMS)
+        self.model = RTDETR(str(weights)) if "rtdetr" in str(weights).lower() else YOLO(str(weights))
         self.imgsz, self.conf, self.iou, self.device = imgsz, conf, iou, device
         aliases = aliases or {}
         self.names = [canon(self.model.names[i], aliases) for i in sorted(self.model.names)]

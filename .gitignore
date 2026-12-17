@@ -17,3 +17,4 @@ weights/*
 !weights/yolov8s_ppe_50ep.pt
 !weights/yolov8s_ppe_50ep_ov_int8_480/
 *.onnx
+colab/*.zip

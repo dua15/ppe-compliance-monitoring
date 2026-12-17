@@ -10,6 +10,10 @@ went to NaN in the first epoch. Two changes fix it, and they are the only differ
     The seed is still 0, so runs are repeatable up to tiny floating-point differences.
   * AdamW, lr0 = 1e-4, no bias warm-up boost: the optimiser setting the RT-DETR authors and
     Ultralytics recommend (YOLO's auto rule picks lr 1.1e-3 with a 0.1 bias warm-up).
+  * Non-finite-gradient guard: even so, some batches give NaN gradients on CPU (the weights
+    turned NaN within 5 steps while lr was still 2e-5, so it is not an exploding step). As
+    mixed-precision training does, an optimiser step whose gradients are not all finite is
+    skipped; skipped steps are counted in runs/<name>/skipped_steps.csv.
 
   python scripts/train_rtdetr.py                 # 50 epochs, CPU
   python scripts/train_rtdetr.py --epochs 30 --device 0   # e.g. on Colab GPU
@@ -17,6 +21,7 @@ went to NaN in the first epoch. Two changes fix it, and they are the only differ
 import argparse
 from pathlib import Path
 
+import torch
 import yaml
 from ultralytics import RTDETR
 
@@ -48,4 +53,29 @@ if __name__ == "__main__":
     if a.epochs:
         kw["epochs"] = a.epochs
     print("training with", kw)
-    RTDETR(str(ROOT / a.weights)).train(**kw)
+    model = RTDETR(str(ROOT / a.weights))
+    stats = {"skipped": 0, "steps": 0}
+
+    def guard(trainer):
+        orig = trainer.optimizer_step
+
+        def safe_step():
+            stats["steps"] += 1
+            if not all(p.grad is None or torch.isfinite(p.grad).all() for p in trainer.model.parameters()):
+                stats["skipped"] += 1
+                trainer.optimizer.zero_grad()
+                return
+            orig()
+        trainer.optimizer_step = safe_step
+
+    def log_epoch(trainer):
+        f = Path(trainer.save_dir) / "skipped_steps.csv"
+        if not f.exists():
+            f.write_text("epoch,optimizer_steps,skipped\n")
+        with open(f, "a") as h:
+            h.write(f"{trainer.epoch + 1},{stats['steps']},{stats['skipped']}\n")
+        print(f"[guard] epoch {trainer.epoch + 1}: {stats['skipped']} of {stats['steps']} steps skipped so far", flush=True)
+
+    model.add_callback("on_pretrain_routine_end", guard)
+    model.add_callback("on_train_epoch_end", log_epoch)
+    model.train(**kw)

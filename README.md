@@ -26,6 +26,7 @@ video ─► decode ─► YOLOv8 (OpenVINO) ─► tall-box filter ─► PPE�
 | `scripts/class_balance.py` | Class balance per split (`results/class_balance.md`, `figures/class_balance.png`) |
 | `scripts/prepare_data.py` | Resamples rare classes; can also merge a folder of extra labelled frames |
 | `scripts/train.py`, `scripts/train_rtdetr.py` | Fine-tune YOLOv8s, and RT-DETR-L with the YOLO run's settings copied over (detector comparison) |
+| `scripts/make_colab_bundle.py`, `colab/rtdetr_colab.ipynb` | Train RT-DETR on a free Colab GPU and time both detectors on that GPU |
 | `scripts/export_models.py` | Exports `.pt` to OpenVINO FP32, FP16, 480 px, NNCF INT8 and INT8 at 480 px (or the same set as ONNX) |
 | `scripts/eval_models.py` | Accuracy and speed of each variant, plus the no_helmet recall drop |
 | `scripts/make_clean_test.py` | Builds a test subset with no source frame shared with train or valid |
@@ -120,7 +121,16 @@ All results come from our own runs on an Intel Core i7-1185G7 laptop (4 cores / 
 
 RT-DETR-L (`scripts/train_rtdetr.py`) is trained with every setting copied from the YOLOv8s run (data, 50 epochs, 640 px, batch 4, seed 0, augmentation). Two changes were needed, both documented in the script: PyTorch's deterministic mode is off (with it on, this PyTorch build returns NaN losses for the transformer on CPU), and the optimiser is AdamW at lr 1e-4, as the RT-DETR authors recommend.
 
-*Results will be added here when training finishes (about 5 h on the laptop CPU).*
+**Status: training on Colab.** On this laptop's CPU the run was unstable: losses turned to NaN even with the fixes above (the weights broke at epoch 10), and each epoch took about 4 minutes. It is retrained on a free Colab T4 GPU instead:
+
+1. `python scripts/make_colab_bundle.py` writes `colab/colab_bundle.zip` (labelled frames, scripts, YOLOv8s weights; no video).
+2. Open `colab/rtdetr_colab.ipynb` in Colab, run every cell, and save the downloaded `rtdetr_results.zip` in `colab/`.
+3. Unzip it into the project and evaluate both detectors with the same code and rules:
+   `python scripts/eval_models.py --data datasets/data.yaml --skip-tall-gt --out results/detector_comparison --models weights/yolov8s_ppe_50ep.pt runs/rtdetr_l_ppe_50ep/weights/best.pt`
+
+The notebook also times both detectors on the same GPU (`gpu_comparison.json`).
+
+**CPU run up to epoch 9 (before it broke), for reference:** RT-DETR reached validation mAP@0.5 0.171, where YOLOv8s was at 0.878 after the same 9 epochs.
 
 ### 3. Optimisation of the 50-epoch model
 

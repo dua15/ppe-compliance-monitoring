@@ -41,3 +41,12 @@ Blurring is pixelate-then-Gaussian, so it cannot be reversed. No unblurred image
 - The dashboard binds to `127.0.0.1`, so it is not reachable from the network.
 - The site PC uses a separate Windows account for the safety officer.
 - The site's internet link is never used. Nothing is uploaded.
+
+## Model training off site
+
+The deployed system never sends footage anywhere. Training is a separate, one-off step:
+
+- **What left the laptop:** to train the second detector (RT-DETR) on a free Google Colab GPU, the team uploaded `colab/colab_bundle.zip`. It holds the labelled training, validation and test frames (still images from the site video, faces not blurred), their label files and the YOLOv8s weights. No video and no alert data were uploaded.
+- **Why:** RT-DETR training is unstable on this laptop's CPU and would take about 5 hours; on a Colab GPU it takes under an hour.
+- **Clean-up:** the Colab session is deleted after training (Runtime > Disconnect and delete runtime), which removes the uploaded files from Google's machine.
+- **On a real site:** this step needs the contractor's written approval, or training on a department GPU instead, because the frames show identifiable workers.
