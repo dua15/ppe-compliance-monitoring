@@ -54,6 +54,7 @@ def _assign(items, item_scores, item_is_pos, region_boxes, min_ioa):
     n = len(region_boxes)
     state = [None] * n
     conf = np.zeros(n, np.float32)
+    _assign.last_assigned = 0
     if len(items) == 0 or n == 0:
         return state, conf
     ov = ioa(items, region_boxes)                                     # (items, persons)
@@ -68,15 +69,24 @@ def _assign(items, item_scores, item_is_pos, region_boxes, min_ioa):
         if score[r, c] > 0:
             state[c] = bool(item_is_pos[r])
             conf[c] = item_scores[r]
+    _assign.last_assigned = int(sum(score[r, c] > 0 for r, c in zip(rows, cols)))   # for eval_association.py
     return state, conf
 
 
-def associate(det, cfg):
-    """Return list of dicts: {box, score, helmet, helmet_conf, vest, vest_conf} for each person."""
+def associate(det, cfg, pose=None):
+    """Return list of dicts: {box, score, helmet, helmet_conf, vest, vest_conf, pose} for each person.
+
+    pose: optional (boxes, keypoints) from ppemon.pose.PoseEstimator. When given, head and
+    torso regions come from the keypoints (second method, see pose.py); else box slices.
+    """
     persons, pscores = det.of("person")
     if len(persons) == 0:
         return []
     head, torso = regions(persons, cfg)
+    used = np.zeros(len(persons), bool)
+    if pose is not None:
+        from .pose import pose_regions
+        head, torso, used = pose_regions(persons, head, torso, pose, cfg)
 
     hb, hs = det.of("helmet")
     nb, ns = filter_tall_no_helmet(*det.of("no_helmet"), cfg)
@@ -88,4 +98,4 @@ def associate(det, cfg):
     vest, vconf = _assign(np.concatenate([vb, xb]), np.concatenate([vs, xs]),
                           np.r_[np.ones(len(vb)), np.zeros(len(xb))], torso, cfg["min_ioa"])
     return [dict(box=persons[i], score=float(pscores[i]), helmet=helmet[i], helmet_conf=float(hconf[i]),
-                 vest=vest[i], vest_conf=float(vconf[i])) for i in range(len(persons))]
+                 vest=vest[i], vest_conf=float(vconf[i]), pose=bool(used[i])) for i in range(len(persons))]

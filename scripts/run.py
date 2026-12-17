@@ -27,10 +27,14 @@ if __name__ == "__main__":
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--no-store", action="store_true", help="do not write alerts/snapshots")
     ap.add_argument("--max-frames", type=int, default=None)
+    ap.add_argument("--association", choices=["box", "pose"], default=None,
+                    help="PPE-to-person method (default from config: box)")
     a = ap.parse_args()
     cfg = load_cfg(a.cfg)
     if a.device:
         cfg["model"]["device"] = a.device
+    if a.association:
+        cfg["association"]["method"] = a.association
     src = int(a.source) if a.source.isdigit() else a.source
     s = cfg["storage"]
     if not a.no_store:

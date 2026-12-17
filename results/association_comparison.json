@@ -1,0 +1,51 @@
+{
+  "box": {
+    "ppe_items": 1796,
+    "items_assigned": 1250,
+    "coverage": 0.696,
+    "people": 690,
+    "helmet_decided": 0.867,
+    "vest_decided": 0.945,
+    "overlap_people": 362,
+    "overlap_helmet_decided": 0.917,
+    "overlap_vest_decided": 0.959
+  },
+  "pose": {
+    "ppe_items": 1796,
+    "items_assigned": 1061,
+    "coverage": 0.591,
+    "people": 690,
+    "helmet_decided": 0.846,
+    "vest_decided": 0.691,
+    "overlap_people": 362,
+    "overlap_helmet_decided": 0.887,
+    "overlap_vest_decided": 0.691
+  },
+  "pose_head": {
+    "ppe_items": 1796,
+    "items_assigned": 1236,
+    "coverage": 0.688,
+    "people": 690,
+    "helmet_decided": 0.846,
+    "vest_decided": 0.945,
+    "overlap_people": 362,
+    "overlap_helmet_decided": 0.887,
+    "overlap_vest_decided": 0.959
+  },
+  "agreement": {
+    "people": 690,
+    "same_state": 0.716,
+    "overlap_people": 362,
+    "overlap_same_state": 0.699,
+    "people_with_pose_regions": 0.733,
+    "disagreements": 196
+  },
+  "setup": {
+    "data": "datasets/data.yaml",
+    "split": "test",
+    "boxes": "ground truth",
+    "pose_model": "weights/yolov8n-pose_ov_480",
+    "kp_conf": 0.35,
+    "pose_match_iou": 0.3
+  }
+}

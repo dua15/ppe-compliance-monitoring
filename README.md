@@ -16,6 +16,7 @@ video ─► decode ─► YOLOv8 (OpenVINO) ─► tall-box filter ─► PPE�
 |---|---|
 | `ppemon/detector.py` | YOLOv8 detector for OpenVINO IR (CPU or iGPU) and ONNX Runtime. Does its own letterbox and NMS, so deployment needs no torch. Also wraps Ultralytics `.pt` files for comparison. |
 | `ppemon/association.py` | Assigns helmets and vests to people by box overlap: head and torso regions, intersection over the PPE box's own area, and a Hungarian one-to-one assignment. Also applies the tall no_helmet filter from D1. |
+| `ppemon/pose.py` | Second association method (bonus): YOLOv8n-pose keypoints place the head and torso regions (`association.method: pose`) |
 | `ppemon/tracker.py` | ByteTrack: Kalman filter plus two-stage IoU matching, written in numpy |
 | `ppemon/violations.py` | Per-track EMA smoothing with hysteresis, danger-zone polygon, 3 s timer, one alert per event, re-arm after compliance |
 | `ppemon/privacy.py` | Face blur: head regions plus a Haar face detector |
@@ -25,6 +26,8 @@ video ─► decode ─► YOLOv8 (OpenVINO) ─► tall-box filter ─► PPE�
 | `configs/default.yaml` | Every runtime setting, including the danger-zone polygon for the site camera |
 | `scripts/class_balance.py` | Class balance per split (`results/class_balance.md`, `figures/class_balance.png`) |
 | `scripts/prepare_data.py` | Resamples rare classes; can also merge a folder of extra labelled frames |
+| `scripts/train_weighted.py` | Retrains YOLOv8s with class-weighted loss (imbalance fix), all other settings copied from the 50-epoch run |
+| `scripts/eval_association.py` | Compares box-overlap and pose-keypoint association on the labelled test boxes |
 | `scripts/train.py`, `scripts/train_rtdetr.py` | Fine-tune YOLOv8s, and RT-DETR-L with the YOLO run's settings copied over (detector comparison) |
 | `scripts/make_colab_bundle.py`, `colab/rtdetr_colab.ipynb` | Train RT-DETR on a free Colab GPU and time both detectors on that GPU |
 | `scripts/export_models.py` | Exports `.pt` to OpenVINO FP32, FP16, 480 px, NNCF INT8 and INT8 at 480 px (or the same set as ONNX) |
@@ -85,6 +88,24 @@ Results are written to `results/*.json` and `results/*.md`, charts to `figures/`
 - **IoA instead of IoU.** A helmet box is tiny compared with a person box, so IoU between them is always small. We use IoA instead: intersection divided by the PPE box's own area. A helmet is a candidate for a person when at least 40 % of it lies in that person's head region (the top 30 % of the box). Vests are matched the same way against the torso region (15–70 % of the box height).
 - **Overlapping workers.** When two people overlap, both head regions can contain the same helmet. Greedy matching would give that helmet to both. Instead, all candidate pairs are scored by IoA plus a small bonus for horizontal centre alignment, and solved as a one-to-one Hungarian assignment. Each helmet goes to one person only. The other person gets "unknown" (`?`), not "compliant".
 - **Unknown is not a violation.** It never raises an alert, because an occluded head is not evidence of a violation.
+
+### Second method: pose keypoints (bonus; `ppemon/pose.py`, `scripts/eval_association.py`)
+
+- **How it works.** A YOLOv8n-pose model (COCO keypoints, OpenVINO FP32 at 480 px, `weights/yolov8n-pose_ov_480`) finds each skeleton. Each detected person is matched to a skeleton by IoU (≥ 0.3, Hungarian). The head region is rebuilt around the nose, eyes and ears, and the torso region around the shoulders and hips (padding from our Deliverable 1 `pose_ppe.py`). People without a usable skeleton fall back to the box slices. The same IoA gate and one-to-one assignment follow, so the two methods differ only in where the regions are.
+- **Use it:** `python scripts/run.py --source <video> --association pose` (or `association.method: pose` in the config). `figures/pose_association_frame.jpg` shows it on the site video.
+- **Measured on the 68 test images, using the labelled boxes** (so detector errors don't mix in). There is no "this helmet belongs to that worker" label, so the comparison counts how much labelled PPE each method can attach to a worker:
+
+| Method | Labelled PPE boxes assigned | Helmet state decided | Vest state decided | Overlapping workers (n=362): helmet / vest decided |
+|---|---|---|---|---|
+| **Box overlap (deployed)** | 1250/1796 (69.6%) | **86.7%** | **94.5%** | **91.7% / 95.9%** |
+| Pose keypoints, head + torso | 1061/1796 (59.1%) | 84.6% | 69.1% | 88.7% / 69.1% |
+| Pose keypoints, head only | 1236/1796 (68.8%) | 84.6% | 94.5% | 88.7% / 95.9% |
+
+- **Result: the box rule stays the default.** Pose found a usable skeleton for 73% of workers. Its head regions sit well on the head (`figures/association_disagreements.png`), but:
+  - **Vests:** our `no_vest` labels cover the whole body, while a shoulder-to-hip region is narrow, so the full pose method loses the vest state for many workers who clearly have none. Using pose for the head only removes that loss.
+  - **Helmets:** even head-only, pose decides slightly fewer helmet states (small, distant or turned workers give low-confidence head keypoints, and a wrong skeleton match in a crowd moves the region to a neighbour).
+  - **Speed:** the pose model is a second network per frame; see the timing note in section 4.
+  - **What would change this:** a pose model fine-tuned on site footage, or PPE labels drawn on the item only (helmet, vest), not the whole body.
 
 ### Tracker
 
@@ -255,6 +276,8 @@ The subset has only 54 no_helmet labels, so one box moves recall by about 2 poin
 | `figures/scaling.png` | Throughput and memory for 1, 2 and 4 cameras |
 | `figures/robustness.png` | Recall under low light, motion blur and noise, and the fixes |
 | `figures/error_cases.png`, `figures/error_analysis/` | The 10 error-analysis cases |
+| `figures/pose_association_frame.jpg` | Pose-keypoint association on the site video (skeletons, track IDs, PPE states) |
+| `figures/association_disagreements.png` | Workers where box and pose association disagree; orange = box regions, blue = pose regions |
 
 ## Known limitations
 

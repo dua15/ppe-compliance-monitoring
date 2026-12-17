@@ -38,8 +38,8 @@ FIX = {
                     "at a higher input size (tiling / SAHI-style slicing) or mount the camera lower or zoomed; add "
                     "far-away workers to training.",
     "occlusion": "Overlapping workers hide heads and torsos. Keep the last known PPE state through short occlusions "
-                 "(the tracker + EMA smoothing already do this for up to 1 s), use pose keypoints to assign PPE "
-                 "(scripts/pose_association.py), and add crowded frames to training.",
+                 "(the tracker + EMA smoothing already do this for up to 1 s), use pose keypoints to place the head region "
+                 "(association method: pose, ppemon/pose.py), and add crowded frames to training.",
     "lighting": "Dark or washed-out regions hide colour cues. Apply CLAHE/gamma low-light enhancement before "
                 "detection (scripts/robustness.py measures it), use brightness/contrast augmentation, and set "
                 "camera exposure for the work area.",

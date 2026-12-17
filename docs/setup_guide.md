@@ -98,6 +98,14 @@ Open `http://127.0.0.1:8501` in the browser. Each alert shows a blurred snapshot
 | `model.device` | CPU | `GPU` uses the Intel integrated GPU through OpenVINO (faster on Intel laptops) |
 | `storage.retention_days` | 30 | Alerts and snapshots older than this are deleted automatically |
 | `privacy.blur_faces` | true | **Must stay true** (privacy policy) |
+| `association.method` | box | `pose` places head/torso regions from body keypoints. It needs the pose model (see below) and is several times slower; leave it on `box` unless asked. |
+
+**Pose model (only for `association.method: pose`).** Copy the Ultralytics `yolov8n-pose.pt` into `weights\` and convert it once:
+
+```powershell
+python -c "from ultralytics import YOLO; YOLO('weights/yolov8n-pose.pt').export(format='openvino', imgsz=480)"
+Rename-Item weights\yolov8n-pose_openvino_model yolov8n-pose_ov_480
+```
 
 ## Troubleshooting
 

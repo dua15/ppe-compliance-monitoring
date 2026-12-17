@@ -51,6 +51,13 @@ class Pipeline:
                  detector=None, reset_ids=True):
         self.cfg = cfg
         self.det = detector or build_detector(cfg, weights)   # one detector can be shared by many streams
+        a = cfg["association"]
+        self.pose = None
+        if a.get("method", "box") == "pose":
+            from .pose import PoseEstimator
+            self.pose = PoseEstimator(a["pose_weights"], imgsz=a.get("pose_imgsz", 480),
+                                      device=cfg["model"].get("device", "CPU"))
+        self.last_pose = None
         if reset_ids:
             ByteTracker.reset_ids()
         self.tracker = ByteTracker(frame_rate=fps, **cfg["tracker"])
@@ -63,8 +70,9 @@ class Pipeline:
     def step(self, frame, t_sec, do_draw=False):
         t0 = time.perf_counter()
         det = self.det(frame)
+        self.last_pose = self.pose(frame) if self.pose else None   # pose time counts as 'detect'
         t1 = time.perf_counter()
-        people = associate(det, self.cfg["association"])
+        people = associate(det, self.cfg["association"], self.last_pose)
         boxes = np.array([p["box"] for p in people]).reshape(-1, 4)
         scores = np.array([p["score"] for p in people])
         tracks = self.tracker.update(boxes, scores)
@@ -83,6 +91,9 @@ class Pipeline:
                     a["snapshot"] = str(self.store.add(self.source, a, blurred))
         t4 = time.perf_counter()
         if do_draw:
+            if self.last_pose is not None:
+                from .pose import draw_skeleton
+                draw_skeleton(frame, self.last_pose[1])
             draw(frame, workers, self.engine.zone, len(self.alerts))
         t5 = time.perf_counter()
         for k, v in zip(STAGES[1:], (t1 - t0, t2 - t1, t3 - t2, t4 - t3, t5 - t4)):

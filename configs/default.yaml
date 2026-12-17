@@ -19,6 +19,12 @@ model:
   threads: 0          # 0 = let ONNX Runtime decide
 
 association:
+  method: box          # box = box-overlap slices (default); pose = keypoint regions (ppemon/pose.py)
+  pose_weights: weights/yolov8n-pose_ov_480   # YOLOv8n-pose (COCO), OpenVINO FP32, used when method: pose
+  pose_imgsz: 480
+  kp_conf: 0.35        # keypoint confidence needed to use a keypoint
+  pose_match_iou: 0.30 # person box vs skeleton box IoU needed to use that skeleton
+  pose_torso: true     # false = keypoints for the head region only, box slice for the torso
   head_frac: 0.30     # top 30 % of the person box is the head region
   torso_top: 0.15     # torso region is 15 %..70 % of person height
   torso_bot: 0.70
