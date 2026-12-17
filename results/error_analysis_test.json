@@ -222,7 +222,7 @@
   ],
   "fixes": {
     "small_object": "Far workers' helmets are only a few pixels tall at 480 px input. Run the far half of the frame at a higher input size (tiling / SAHI-style slicing) or mount the camera lower or zoomed; add far-away workers to training.",
-    "occlusion": "Overlapping workers hide heads and torsos. Keep the last known PPE state through short occlusions (the tracker + EMA smoothing already do this for up to 1 s), use pose keypoints to assign PPE (scripts/pose_association.py), and add crowded frames to training.",
+    "occlusion": "Overlapping workers hide heads and torsos. Keep the last known PPE state through short occlusions (the tracker + EMA smoothing already do this for up to 1 s), use pose keypoints to place the head region (association method: pose, ppemon/pose.py), and add crowded frames to training.",
     "lighting": "Dark or washed-out regions hide colour cues. Apply CLAHE/gamma low-light enhancement before detection (scripts/robustness.py measures it), use brightness/contrast augmentation, and set camera exposure for the work area.",
     "look_alike": "Caps, hoods, hair and orange or yellow clothes look like helmets or vests. Hard-negative mining: label these objects in more training frames (or add a 'cap' class), and require the vest's reflective stripes (a colour + texture check) before accepting a vest.",
     "motion_blur": "Fast movement smears thin edges. Use a shorter camera shutter, unsharp masking or flip-TTA (both measured in results/robustness.md), and add blur augmentation in training.",

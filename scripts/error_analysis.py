@@ -155,6 +155,8 @@ def stress_cases(det, clean_dir, ds_names):
 
 
 def draw_case(img, case, gts, preds, out):
+    from blur_figures import anonymise          # faces are blurred before any drawing (privacy policy)
+    img = anonymise(img)
     b = case["box"]
     cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
     s = max(b[2] - b[0], b[3] - b[1]) * 2.5 + 90

@@ -149,12 +149,15 @@ if __name__ == "__main__":
     from ppemon.pose import pose_regions, draw_skeleton
     tiles = []
     sym = lambda v: "?" if v is None else ("Y" if v else "N")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from blur_figures import anonymise
     for img_p, i, pbox, pb, pp, pose in disagreements[:8]:
         img = cv2.imread(str(img_p))
         det = load_gt(img, split_dir / "labels" / (img_p.stem + ".txt"), names)
         persons, _ = det.of("person")
         hb, tb = regions(persons, acfg)
         hp, tp, _ = pose_regions(persons, hb, tb, pose, acfg)
+        img = anonymise(img)                         # blur faces before drawing (privacy policy)
         for n, col in (("helmet", (0, 200, 0)), ("no_helmet", (0, 0, 255)), ("vest", (0, 200, 0)), ("no_vest", (0, 0, 255))):
             for b in det.of(n)[0]:
                 cv2.rectangle(img, tuple(int(v) for v in b[:2]), tuple(int(v) for v in b[2:]), col, 1)

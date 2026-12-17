@@ -27,6 +27,7 @@ video ─► decode ─► YOLOv8 (OpenVINO) ─► tall-box filter ─► PPE�
 | `scripts/class_balance.py` | Class balance per split (`results/class_balance.md`, `figures/class_balance.png`) |
 | `scripts/prepare_data.py` | Resamples rare classes; can also merge a folder of extra labelled frames |
 | `scripts/train_weighted.py` | Retrains YOLOv8s with class-weighted loss (imbalance fix), all other settings copied from the 50-epoch run |
+| `scripts/blur_figures.py` | Blurs heads and faces in every photo figure (PPE, COCO-person and pose detectors plus a face detector) |
 | `scripts/eval_association.py` | Compares box-overlap and pose-keypoint association on the labelled test boxes |
 | `scripts/train.py`, `scripts/train_rtdetr.py` | Fine-tune YOLOv8s, and RT-DETR-L with the YOLO run's settings copied over (detector comparison) |
 | `scripts/make_colab_bundle.py`, `colab/rtdetr_colab.ipynb` | Train RT-DETR on a free Colab GPU and time both detectors on that GPU |
@@ -262,6 +263,8 @@ The subset has only 54 no_helmet labels, so one box moves recall by about 2 poin
 - **Consent line** in `docs/impact_note.md`.
 
 ## Figures
+
+**Privacy:** every figure that shows workers has heads and faces blurred (`scripts/blur_figures.py`; our own figure scripts blur each photo before drawing on it). No unblurred frame, video or the dataset itself is in this repository.
 
 | File | What it shows |
 |---|---|
