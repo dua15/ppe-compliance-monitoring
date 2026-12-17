@@ -35,9 +35,33 @@ def find_video(name, dirs):
     return Path(dirs[0]) / name
 
 
-def video_hours(paths):
+def log_seconds(name, dirs):
+    """Length of a clip whose video file was deleted, from the run's .jsonl log next to its .stats.json."""
+    for d in dirs:
+        for st in Path(d).glob("*.stats.json"):
+            try:
+                v = json.loads(st.read_text())["stats"]["video"]
+            except Exception:
+                continue
+            if Path(v).name == name:
+                log = st.with_name(st.name.replace(".stats.json", ".jsonl"))
+                if log.exists():
+                    lines = log.read_text().strip().splitlines()
+                    last = json.loads(lines[-1])
+                    fps = last["frame"] / last["t"] if last["t"] else 30.0
+                    return (last["frame"] + 1) / fps
+    return None
+
+
+def video_hours(paths, dirs=("videos", "outputs/demo_parts")):
     total = 0.0
     for p in paths:
+        if not Path(p).exists():
+            sec = log_seconds(Path(p).name, dirs)
+            if sec is None:
+                print("warning: cannot find", p, "- not counted in footage hours")
+            total += sec or 0.0
+            continue
         c = cv2.VideoCapture(str(p))
         n, fps = c.get(cv2.CAP_PROP_FRAME_COUNT), c.get(cv2.CAP_PROP_FPS) or 25
         total += n / fps
@@ -58,7 +82,7 @@ if __name__ == "__main__":
         con = sqlite3.connect(a.db or "outputs/alerts.db")
         rows = con.execute("SELECT source, reviewed FROM alerts").fetchall()
         srcs = sorted({Path(r[0]).name for r in rows})
-        hours = video_hours([find_video(v, a.videos_dir) for v in srcs])
+        hours = video_hours([find_video(v, a.videos_dir) for v in srcs], a.videos_dir)
         unrev = sum(r[1] == 0 for r in rows)
         fp = sum(r[1] == -1 for r in rows)
         res = dict(method="dashboard review", videos=srcs, hours=round(hours, 4), alerts=len(rows),
@@ -97,7 +121,7 @@ if __name__ == "__main__":
         else:
             fp += 1
     videos = sorted({g["video"] for g in gt} | {al["video"] for al in alerts})
-    hours = video_hours([find_video(v, a.videos_dir) for v in videos])
+    hours = video_hours([find_video(v, a.videos_dir) for v in videos], a.videos_dir)
     missed = sum(not g["used"] for g in gt)
     res = dict(hours=round(hours, 4), alerts=len(alerts), true_alarms=tp, false_alarms=fp, duplicates=dup,
                missed_events=missed, gt_events=len(gt),
