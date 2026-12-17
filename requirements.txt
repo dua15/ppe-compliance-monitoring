@@ -1,0 +1,19 @@
+# Pinned versions used for every result in results/ (Python 3.14.10, Windows 11).
+# --- runtime (deployment PC) ---
+numpy==2.5.5
+opencv-python==5.1.0.95
+scipy==1.18.1
+PyYAML==6.0.5
+psutil==7.2.2
+openvino==2026.5.1
+onnxruntime==1.32.0
+streamlit==1.68.0
+pandas==3.1.2
+# --- evaluation / export / training (not needed on the site PC) ---
+ultralytics==8.4.242
+torch==2.15.0
+torchvision==0.29.2
+nncf==3.5.0
+motmetrics==1.4.0
+matplotlib==3.11.2
+pytest==9.2.0

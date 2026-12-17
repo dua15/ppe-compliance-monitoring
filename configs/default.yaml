@@ -1,0 +1,59 @@
+# Default runtime configuration for the PPE compliance pipeline.
+# Every script reads this file; override any value on the command line with --cfg <file>.
+
+model:
+  # OpenVINO IR folder (weights/ov_*), .onnx (ONNX Runtime) or .pt (Ultralytics, comparison only)
+  weights: weights/yolov8s_ppe_50ep_ov_int8_480   # deployed: YOLOv8s 50 epochs, INT8, 480 px (results/optimisation_*.md)
+  device: CPU         # OpenVINO device: CPU or GPU (Intel iGPU)
+  imgsz: 480
+  conf: 0.10          # operating threshold: chosen from the sweep in results/ (recall-first, see README)
+  iou: 0.50           # NMS IoU
+  # Class names are read from the model metadata when present. These are the
+  # canonical names the rest of the pipeline uses; aliases map dataset spellings.
+  aliases:
+    "no helmet": no_helmet
+    "no vest": no_vest
+    "no-helmet": no_helmet
+    "no-vest": no_vest
+  providers: [CPUExecutionProvider]
+  threads: 0          # 0 = let ONNX Runtime decide
+
+association:
+  head_frac: 0.30     # top 30 % of the person box is the head region
+  torso_top: 0.15     # torso region is 15 %..70 % of person height
+  torso_bot: 0.70
+  min_ioa: 0.40       # fraction of the PPE box that must fall in the region
+  # Tall no_helmet filter carried over from Deliverable 1
+  tall_no_helmet_h: 150
+  tall_no_helmet_ratio: 2.5
+
+tracker:
+  track_high_thresh: 0.45
+  track_low_thresh: 0.10
+  new_track_thresh: 0.50
+  match_thresh: 0.80     # 1 - IoU cost gate for first association
+  track_buffer: 30       # frames a lost track is kept
+
+violation:
+  min_seconds: 3.0       # violation must last this long inside the zone
+  ema_alpha: 0.30        # temporal smoothing of per-track PPE state
+  on_thresh: 0.60        # smoothed "missing" score to enter violation
+  off_thresh: 0.40       # ... and to leave it (hysteresis)
+  rearm_seconds: 5.0     # compliant this long before the same track can alert again
+  # Danger zone polygon in normalised (0..1) image coordinates (foot point must be inside).
+  # Drawn for videos/site_video_project.mp4: the fresh-concrete pour strip in front of the
+  # camera. Workers standing behind it (right side, near the rebar) are outside the zone.
+  # Re-draw for another camera with scripts/draw_zone.py
+  zone: [[0.08, 0.66], [0.80, 0.66], [0.95, 1.0], [0.05, 1.0]]
+  zone_name: pour_slab
+
+privacy:
+  blur_faces: true
+  head_frac: 0.30        # blur top part of each person box (covers face from any angle)
+  use_haar: true         # also blur frontal faces found by OpenCV Haar cascade
+  blur_kernel: 51
+
+storage:
+  db: outputs/alerts.db
+  snapshot_dir: outputs/snapshots
+  retention_days: 30

@@ -1,0 +1,84 @@
+{
+  "classes": [
+    "helmet",
+    "no_helmet",
+    "no_vest",
+    "person",
+    "vest"
+  ],
+  "splits": {
+    "train": {
+      "images": 75,
+      "instances": [
+        814,
+        183,
+        941,
+        768,
+        76
+      ],
+      "images_with_class": [
+        75,
+        74,
+        75,
+        75,
+        73
+      ]
+    },
+    "valid": {
+      "images": 35,
+      "instances": [
+        357,
+        83,
+        410,
+        359,
+        33
+      ],
+      "images_with_class": [
+        29,
+        35,
+        35,
+        35,
+        33
+      ]
+    },
+    "test": {
+      "images": 68,
+      "instances": [
+        705,
+        171,
+        853,
+        690,
+        67
+      ],
+      "images_with_class": [
+        66,
+        67,
+        68,
+        68,
+        64
+      ]
+    },
+    "test_clean": {
+      "images": 22,
+      "instances": [
+        214,
+        54,
+        270,
+        216,
+        20
+      ],
+      "images_with_class": [
+        20,
+        22,
+        22,
+        22,
+        20
+      ]
+    }
+  },
+  "rare_in_train": [
+    "no_helmet",
+    "vest"
+  ],
+  "imbalance_ratio_max_min": 12.4
+}

@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "cpu": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "cores_logical": 8,
+    "cores_physical": 4,
+    "ram_gb": 15.7,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.10",
+    "openvino": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+    "openvino_device": "CPU",
+    "input_res": "1920x1080",
+    "video": "videos/site_video_project.mp4"
+  },
+  "rows": [
+    {
+      "model": "yolov8s_ppe_50ep_ov_int8_640",
+      "streams": 1,
+      "frames_per_stream": 100,
+      "latency_ms": {
+        "decode": 8.5,
+        "detect": 43.66,
+        "track": 0.54,
+        "logic": 0.03,
+        "alert": 0.0
+      },
+      "end_to_end_ms": 52.73,
+      "aggregate_fps": 18.95,
+      "per_stream_fps": 18.95,
+      "peak_rss_mb": 281.8,
+      "process_cpu_percent": 40.8,
+      "system_cpu_percent": 60.2
+    },
+    {
+      "model": "yolov8s_ppe_50ep_ov_int8_640",
+      "streams": 2,
+      "frames_per_stream": 100,
+      "latency_ms": {
+        "decode": 8.79,
+        "detect": 48.04,
+        "track": 0.55,
+        "logic": 0.03,
+        "alert": 0.0
+      },
+      "end_to_end_ms": 57.41,
+      "aggregate_fps": 17.41,
+      "per_stream_fps": 8.7,
+      "peak_rss_mb": 350.6,
+      "process_cpu_percent": 38.3,
+      "system_cpu_percent": 63.6
+    },
+    {
+      "model": "yolov8s_ppe_50ep_ov_int8_640",
+      "streams": 4,
+      "frames_per_stream": 100,
+      "latency_ms": {
+        "decode": 8.83,
+        "detect": 46.92,
+        "track": 0.55,
+        "logic": 0.03,
+        "alert": 0.0
+      },
+      "end_to_end_ms": 56.33,
+      "aggregate_fps": 17.74,
+      "per_stream_fps": 4.44,
+      "peak_rss_mb": 482.5,
+      "process_cpu_percent": 39.4,
+      "system_cpu_percent": 62.1
+    },
+    {
+      "model": "yolov8s_ppe_50ep_ov_int8_480",
+      "streams": 1,
+      "frames_per_stream": 100,
+      "latency_ms": {
+        "decode": 8.26,
+        "detect": 25.68,
+        "track": 0.5,
+        "logic": 0.03,
+        "alert": 0.0
+      },
+      "end_to_end_ms": 34.47,
+      "aggregate_fps": 28.98,
+      "per_stream_fps": 28.98,
+      "peak_rss_mb": 281.3,
+      "process_cpu_percent": 38.4,
+      "system_cpu_percent": 55.0
+    },
+    {
+      "model": "yolov8s_ppe_50ep_ov_int8_480",
+      "streams": 2,
+      "frames_per_stream": 100,
+      "latency_ms": {
+        "decode": 8.51,
+        "detect": 21.92,
+        "track": 0.48,
+        "logic": 0.03,
+        "alert": 0.0
+      },
+      "end_to_end_ms": 30.94,
+      "aggregate_fps": 32.28,
+      "per_stream_fps": 16.14,
+      "peak_rss_mb": 348.3,
+      "process_cpu_percent": 39.0,
+      "system_cpu_percent": 44.8
+    },
+    {
+      "model": "yolov8s_ppe_50ep_ov_int8_480",
+      "streams": 4,
+      "frames_per_stream": 100,
+      "latency_ms": {
+        "decode": 8.33,
+        "detect": 25.21,
+        "track": 0.52,
+        "logic": 0.03,
+        "alert": 0.0
+      },
+      "end_to_end_ms": 34.09,
+      "aggregate_fps": 29.31,
+      "per_stream_fps": 7.33,
+      "peak_rss_mb": 477.4,
+      "process_cpu_percent": 38.8,
+      "system_cpu_percent": 55.3
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+# footage, frames and run outputs stay on the site PC (no raw footage leaves the site)
+datasets/
+videos/
+outputs/
+runs/
+*.mp4
+*.avi
+*.zip
+# only the trained weights and the deployed model are versioned; other variants are rebuilt
+# with scripts/export_models.py, and the COCO starting weights are downloaded
+weights/*
+!weights/yolov8s_ppe_50ep.pt
+!weights/yolov8s_ppe_50ep_ov_int8_480/
+*.onnx
