@@ -44,7 +44,7 @@ video ─► decode ─► YOLOv8 (OpenVINO) ─► tall-box filter ─► PPE�
 | `scripts/mot_eval.py` | MOTA, IDF1 and ID switches against a CVAT MOT 1.1 ground-truth file |
 | `scripts/false_alarms.py` | False alarms per hour, from the dashboard reviews or a CSV of real events |
 | `scripts/make_figures.py`, `scripts/svg_to_png.py` | Report charts in `figures/`, and PNG copies of Ultralytics' SVG plots |
-| `dashboard/app.py` | Streamlit dashboard: alerts with snapshot, time, zone and track ID; Confirm / False alarm review |
+| `dashboard/app.py` | Streamlit dashboard: overview, alert review (snapshot, time, zone, track ID; Confirm / False alarm), YOLO vs RT-DETR, robustness, failure cases and datasets pages, all read from `results/` |
 | `runs/yolov8s_ppe_50ep/` | Training log and plots of the deployed model (not in git: large) |
 | `docs/` | Setup guide, privacy and retention policy, ethics and impact note |
 | `tests/test_logic.py` | Tests for association, tracking and alert logic that need no model |
